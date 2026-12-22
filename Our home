@@ -1,0 +1,233 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>LUNAR - 3D Body</title>
+
+<style>
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  overflow: hidden;
+  background: radial-gradient(circle at center, #17243b, #050811 75%);
+  font-family: Arial, sans-serif;
+  color: white;
+}
+
+#scene {
+  width: 100vw;
+  height: 100vh;
+  display: block;
+}
+
+.label {
+  position: fixed;
+  top: 20px;
+  width: 100%;
+  text-align: center;
+  pointer-events: none;
+  letter-spacing: 5px;
+  font-size: 24px;
+}
+
+.info {
+  position: fixed;
+  bottom: 20px;
+  width: 100%;
+  text-align: center;
+  color: #a9cfff;
+  font-size: 12px;
+}
+</style>
+</head>
+
+<body>
+
+<div class="label">L U N A R</div>
+<canvas id="scene"></canvas>
+<div class="info">PHASE 1 · 3D BODY PROTOTYPE</div>
+
+<script type="module">
+import * as THREE from
+'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js';
+
+const canvas = document.getElementById("scene");
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x050811);
+
+const camera = new THREE.PerspectiveCamera(
+  40,
+  window.innerWidth / window.innerHeight,
+  0.1,
+  100
+);
+
+camera.position.set(0, 1.5, 7);
+
+const renderer = new THREE.WebGLRenderer({
+  canvas,
+  antialias: true
+});
+
+renderer.setSize(window.innerWidth, window.innerHeight);
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+
+scene.add(new THREE.HemisphereLight(0xc5dcff, 0x26304a, 2));
+
+const light = new THREE.DirectionalLight(0xffffff, 3);
+light.position.set(3, 5, 5);
+scene.add(light);
+
+const blueLight = new THREE.PointLight(0x438cff, 15, 10);
+blueLight.position.set(-3, 2, 2);
+scene.add(blueLight);
+
+const lunar = new THREE.Group();
+scene.add(lunar);
+
+const skin = new THREE.MeshStandardMaterial({
+  color: 0xe5bfae,
+  roughness: 0.65
+});
+
+const clothing = new THREE.MeshStandardMaterial({
+  color: 0x182b49,
+  metalness: 0.35,
+  roughness: 0.35
+});
+
+const joint = new THREE.MeshStandardMaterial({
+  color: 0x91baff,
+  metalness: 0.7,
+  roughness: 0.25
+});
+
+function sphere(parent, x, y, z, sx, sy, sz, material) {
+  const mesh = new THREE.Mesh(
+    new THREE.SphereGeometry(1, 32, 32),
+    material
+  );
+
+  mesh.position.set(x, y, z);
+  mesh.scale.set(sx, sy, sz);
+  parent.add(mesh);
+  return mesh;
+}
+
+function limb(parent, start, end, radius, material) {
+  const a = new THREE.Vector3(...start);
+  const b = new THREE.Vector3(...end);
+  const direction = new THREE.Vector3().subVectors(b, a);
+
+  const mesh = new THREE.Mesh(
+    new THREE.CylinderGeometry(radius, radius, direction.length(), 24),
+    material
+  );
+
+  mesh.position.copy(a).add(b).multiplyScalar(0.5);
+  mesh.quaternion.setFromUnitVectors(
+    new THREE.Vector3(0, 1, 0),
+    direction.normalize()
+  );
+
+  parent.add(mesh);
+  return mesh;
+}
+
+// BODY
+sphere(lunar, 0, 0, 0, 0.53, 0.78, 0.29, clothing);
+
+// SHOULDERS
+sphere(lunar, 0, 0.65, 0, 0.85, 0.23, 0.3, clothing);
+
+// NECK
+limb(lunar, [0, 0.72, 0], [0, 1.05, 0], 0.15, skin);
+
+// HEAD
+sphere(lunar, 0, 1.42, 0, 0.37, 0.48, 0.34, skin);
+
+// HAIR
+const hair = new THREE.MeshStandardMaterial({
+  color: 0x171b2b,
+  roughness: 0.8
+});
+
+sphere(lunar, 0, 1.72, -0.04, 0.39, 0.28, 0.36, hair);
+
+// ARMS
+limb(lunar, [-0.65, 0.62, 0], [-0.85, -0.15, 0], 0.14, clothing);
+limb(lunar, [-0.85, -0.15, 0], [-0.85, -0.85, 0], 0.105, skin);
+
+limb(lunar, [0.65, 0.62, 0], [0.85, -0.15, 0], 0.14, clothing);
+limb(lunar, [0.85, -0.15, 0], [0.85, -0.85, 0], 0.105, skin);
+
+// HANDS
+sphere(lunar, -0.85, -0.96, 0, 0.13, 0.16, 0.12, skin);
+sphere(lunar, 0.85, -0.96, 0, 0.13, 0.16, 0.12, skin);
+
+// LEGS
+limb(lunar, [-0.27, -0.55, 0], [-0.3, -1.35, 0], 0.19, clothing);
+limb(lunar, [0.27, -0.55, 0], [0.3, -1.35, 0], 0.19, clothing);
+
+// FEET
+sphere(lunar, -0.3, -1.42, 0.12, 0.19, 0.12, 0.34, joint);
+sphere(lunar, 0.3, -1.42, 0.12, 0.19, 0.12, 0.34, joint);
+
+// EYES
+const eyes = new THREE.MeshStandardMaterial({
+  color: 0x72caff,
+  emissive: 0x247bff,
+  emissiveIntensity: 2
+});
+
+sphere(lunar, -0.14, 1.45, 0.29, 0.045, 0.035, 0.025, eyes);
+sphere(lunar, 0.14, 1.45, 0.29, 0.045, 0.035, 0.025, eyes);
+
+// ROTATION AND ANIMATION
+let targetRotation = 0;
+let dragging = false;
+let previousX = 0;
+
+canvas.addEventListener("pointerdown", e => {
+  dragging = true;
+  previousX = e.clientX;
+});
+
+window.addEventListener("pointerup", () => {
+  dragging = false;
+});
+
+window.addEventListener("pointermove", e => {
+  if (!dragging) return;
+
+  targetRotation += (e.clientX - previousX) * 0.01;
+  previousX = e.clientX;
+});
+
+function animate() {
+  requestAnimationFrame(animate);
+
+  lunar.rotation.y += (targetRotation - lunar.rotation.y) * 0.08;
+
+  lunar.position.y = Math.sin(Date.now() * 0.001) * 0.025;
+
+  renderer.render(scene, camera);
+}
+
+animate();
+
+window.addEventListener("resize", () => {
+  camera.aspect = window.innerWidth / window.innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(window.innerWidth, window.innerHeight);
+});
+</script>
+
+</body>
+</html>
